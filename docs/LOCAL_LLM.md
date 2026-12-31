@@ -97,9 +97,30 @@ DATA_MODEL=qwen3.6:27b-q4_K_M
 | `FAST_THINK` | Optional `0` / `1` — LiteLLM `think` for **fast** hopper row (default off by tier) |
 | `CODE_THINK` | Optional `0` / `1` — LiteLLM `think` for **code** hopper row (default off by tier) |
 
+| `FAST_REASONING_STRENGTH` / `CODE_REASONING_STRENGTH` / `THINK_REASONING_STRENGTH` | Optional `low` / `medium` / `high` / `xhigh` — Muse Glimmer reasoning strength per tier (see below) |
+| `{TIER}_MODEL_REASONING_STRENGTH`, `{TIER}_MODEL_{N}_REASONING_STRENGTH` | Per-slot override (slot 0 / slots 1–9), same pattern as `*_MODEL_THINK` |
+| `REASONING_STRENGTH_MODELS` | Comma-separated model-name substrings that receive the line (default `glimmer`) |
 **Think tier** (`THINK_MODEL`) defaults to thinking **on** — there is no `THINK_THINK` env var. Override in Settings hopper (Think toggle or JSON) if needed.
 
 On launch, Vision **fills empty** fields from those files (including hopper fast/code/think when router slots are empty). Use **Settings → Ollama env files → Sync from env files** to overwrite model, Ollama base, and router hopper from disk, then **Start Local LLM** and **Ping stack** in the same section (same as **Terminal → Local LLM**). **Save** (persists Settings), then **Terminal → Start** (session).
+
+## Reasoning strength (Muse Glimmer)
+
+`muse-glimmer-1.5-30b` reasons on every turn and defaults to its maximum level (`Reasoning strength: 512`). **LM Studio ignores request-level reasoning params for this model** (`reasoning_effort`, `chat_template_kwargs.reasoning_effort`, `reasoning.effort` all still render 512). The chat template only appends its own line when the system/developer text does not already contain `reasoning strength:` (case-insensitive), so BrightVision puts `Reasoning strength: N.` at the start of the system prompt.
+
+| Level | N | Measured on one coding prompt |
+|-------|---|-------------------------------|
+| `low` | 8 | 160 tokens / 12 s |
+| `medium` | 32 | 412 tokens / 31 s |
+| `high` | 256 | 855 tokens / 91 s |
+| `xhigh` | 512 (default) | 979 tokens / 83 s |
+
+Meta recommends `high` or `xhigh` for coding and agentic work. Recommended: `CODE_REASONING_STRENGTH=high`, `THINK_REASONING_STRENGTH=xhigh`.
+
+- Applied per routed turn (code, think, fast tiers) when the **model router** is on, via `bright_vision_core/reasoning_strength.py`. Per-slot keys beat the tier key.
+- Unset (or an invalid value) adds nothing; the model default applies.
+- Only model names containing `glimmer` get the line (override with `REASONING_STRENGTH_MODELS`), so Qwen and others never receive it.
+- Check with `lms log stream -s model --filter input`: the rendered system prompt must show the configured number once.
 
 ## Quick path (macOS)
 
