@@ -100,15 +100,17 @@ sh scripts/fix-cecli-submodule-remote.sh
 | `origin` | `https://github.com/Digital-Defiance/cecli.git` |
 | `upstream` | `https://github.com/cecli-dev/cecli.git` (maintainer integration / tags) |
 
-## Bump to cecli-dev integration (e.g. v0.100.8 on `dev-integration`)
+## Bump to cecli-dev integration (e.g. v1.18.1 on `dev-integration`)
 
-**`dev-integration`** rebases onto upstream tags (latest: **[v0.100.8](https://github.com/cecli-dev/cecli/releases/tag/v0.100.8)** — MR #578: `/hot-reload` (Vision: quick-command chip + `bright_vision_core/hot_reload.py`), ReadRange token-based previews, EditText `insert` removed, per-agent MCP sets).
+**`dev-integration`** rebases onto upstream tags (latest dogfood pin: **[v1.18.1](https://github.com/cecli-dev/cecli/releases/tag/v1.18.1)** — 2026-12-30, tip `ad2095e72`). Carries BrightVision-only packages still closed upstream: `cecli.spec` ([#574](https://github.com/cecli-dev/cecli/pull/574)), `cecli.hopper` ([#577](https://github.com/cecli-dev/cecli/pull/577)), yield guard ([#580](https://github.com/cecli-dev/cecli/pull/580)), Kiro prompts ([#566](https://github.com/cecli-dev/cecli/pull/566)). Tool names on the v1.18.1 base: **ManageResources / ReadFile / WriteFile / Shell** (were ResourceManager / EditFile / Command in v1.10.1, and ContextManager / ReadRange / EditText before that). `Coder` no longer accepts `num_cache_warming_pings`. `Yield` still resets `coder.files_edited_by_tools` after committing — no old tool-name references survive in code (some historical commit *subjects* still say the old names). Session API resolves to `cecli.helpers.sessions.SessionManager` and `cecli.helpers.crypto` (was `cecli.sessions` / `from cecli import session_crypto`).
 
 ```bash
-git -C cecli fetch upstream v0.100.8
+git -C cecli fetch upstream --tags
 git -C cecli checkout dev-integration
-git -C cecli rebase FETCH_HEAD   # resolve conflicts; skip commits already upstream
+git -C cecli rebase upstream/main   # or: rebase onto tag v1.6.1
+# resolve conflicts; skip commits already upstream
 git -C cecli push --force-with-lease origin dev-integration
+git push origin upstream/main:main   # keep fork main = upstream main
 git add cecli   # parent repo
 source activate.sh && pip install -e cecli
 yarn verify:cecli-spec && yarn verify:cecli-hopper
