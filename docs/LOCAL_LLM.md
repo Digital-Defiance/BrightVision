@@ -22,23 +22,31 @@ You only need **Ollama** installed plus a small env file (below). Use the in-app
 
 ### Dynamic model tiering (#39)
 
-**Settings → Local model router** (Ollama sessions only) classifies each prompt and picks from the **model hopper**: enable one or more **fast** and **heavy** models (switches per row), set tier, reorder priority. Empty heavy id uses your main LLM model. Fast tier uses `keep_alive: 5m`; heavy uses `keep_alive: 0`.
+**Settings → Local model router** (Ollama sessions only) classifies each prompt and picks from the **model hopper**: enable **fast**, **code**, and **think** models (toggle per row), set role, reorder priority. Each row has a **Think** toggle for LiteLLM `think` on that model (defaults: on for think tier, off for fast/code). Empty code id uses your main LLM model. Fast tier uses `keep_alive: 5m`; code/think use `keep_alive: -1` (stay loaded during implement/agent loops).
+
+The router **turns on automatically** when your session model is Ollama and at least one **fast** hopper model is enabled. Opt out with **Settings → Local model router** off, or `MODEL_ROUTER=0` in env.
 
 **Configure from disk** (optional) — add to `local-llm.env`:
 
 ```bash
+# MODEL_ROUTER=0   # opt out of auto router
 MODEL_ROUTER=1
 FAST_MODEL=deepseek-coder:6.7b
-HEAVY_MODEL=qwen3.6:27b-q4_K_M
+CODE_MODEL=qwen3.6:27b-q4_K_M
+THINK_MODEL=deepseek-r1:32b
 ```
 
-Tags are bare Ollama names (no `ollama_chat/` prefix). Omit `HEAVY_MODEL` to use `DATA_MODEL` / the session LLM for the heavy tier. Then **Settings → Ollama env files → Sync from env files** (overwrites hopper + router flag) or rely on launch **fill empty** for unset hopper slots.
+Tags are bare Ollama names (no `ollama_chat/` prefix). `HEAVY_MODEL` is a legacy alias for `CODE_MODEL`. Omit `CODE_MODEL` to use `DATA_MODEL` / the session LLM for the code tier. Then **Settings → Ollama env files → Sync from env files** (overwrites hopper + router flag) or rely on launch **fill empty** for unset hopper slots.
 
-On **Terminal → Start** with the router enabled, BrightVision pulls only the resolved fast/heavy tags (not every hopper row) so startup stays fast when `OLLAMA_MAX_LOADED_MODELS=1`.
+On **Terminal → Start** with the router enabled, BrightVision pulls only the resolved fast/code/think tags (not every hopper row) so startup stays fast when `OLLAMA_MAX_LOADED_MODELS=1`.
 
-**Routing rules (Vision):** Tier choice uses **your message size** for intent (UI wording → fast; architect/refactor keywords → heavy). When the session’s **live context** (Cecli `token_count` on current messages) plus a completion reserve would exceed the **fast model’s `max_input_tokens`**, the router picks **heavy** even for short messages — avoids `exceeds the 16,384 token limit` on small fast models. The capped per-file bump in **~tok** display still does not alone force heavy. Middle-band code tasks default **fast** when context fits (escalate to heavy on failure if enabled).
+**Routing rules (Vision):** Turn context drives role choice — implement/`/agent` → **code**; spec inject / architect / debug keywords → **think**; UI wording → **fast**. When live session context plus a completion reserve would exceed the **fast model’s `max_input_tokens`**, the router picks **code** even for short messages. Middle-band code tasks default **code** when context fits (auto-escalate fast→code→think on failure if enabled).
 
-**Headless** (`bright-vision-core-serve` without the desktop UI): use `BRIGHT_VISION_MODEL_ROUTER=1`, `BRIGHT_VISION_FAST_MODEL=ollama_chat/…`, optional `BRIGHT_VISION_HEAVY_MODEL` — see [ROADMAP.md](./ROADMAP.md#39--local-model-router).
+**Implement / `/agent` coding turns** always use the **code** tier (not think — tool calling). On machines with ample RAM (e.g. 32–64 GB), assign a **capable code model** to that tier (e.g. Qwen2.5-Coder **14B+**). **7B** coder models often loop on ContextManager without `EditText`; they are fine for fast chat, not reliable for spec-focus implement turns.
+
+**Per-model LiteLLM params:** Each hopper row can set **LiteLLM params (JSON)** — e.g. `{"top_p": 0.9}` — applied when that model is routed. The **Think** toggle still owns `think` (overrides any `think` key in the JSON). Global Settings **extraParams** apply to every model as a base; omit `think` there when the router is on.
+
+**Headless** (`bright-vision-core-serve` without the desktop UI): use `BRIGHT_VISION_MODEL_ROUTER=1`, `BRIGHT_VISION_FAST_MODEL=ollama_chat/…`, optional `BRIGHT_VISION_CODE_MODEL` / `BRIGHT_VISION_THINK_MODEL` (or legacy `BRIGHT_VISION_HEAVY_MODEL`) — see [ROADMAP.md](./ROADMAP.md#39--local-model-router).
 
 ### What **Start session** does (Python)
 
@@ -73,7 +81,8 @@ DATA_MODEL=qwen3.6:27b-q4_K_M
 # Optional — model router (see § Dynamic model tiering)
 # MODEL_ROUTER=1
 # FAST_MODEL=deepseek-coder:6.7b
-# HEAVY_MODEL=qwen3.6:27b-q4_K_M
+# CODE_MODEL=qwen3.6:27b-q4_K_M
+# THINK_MODEL=deepseek-r1:32b
 ```
 
 | Variable | BrightVision setting |
@@ -81,10 +90,37 @@ DATA_MODEL=qwen3.6:27b-q4_K_M
 | `OLLAMA_HOST` | **Ollama API base** → injected as `OLLAMA_API_BASE` when spawning the core |
 | `DATA_MODEL` / `LLM_MODEL` / `CHAT_MODEL` | **LLM model** as `ollama_chat/<tag>` |
 | `FAST_MODEL` | **Model router** — fast-tier Ollama tag (hopper) |
-| `HEAVY_MODEL` | **Model router** — heavy-tier tag; omit to use session / `DATA_MODEL` for heavy |
-| `MODEL_ROUTER` | `1` / `true` — enable **Settings → Local model router** on sync |
+| `CODE_MODEL` | **Model router** — code/implement tier tag |
+| `HEAVY_MODEL` | Legacy alias for `CODE_MODEL` |
+| `THINK_MODEL` | **Model router** — reasoning tier tag (optional) |
+| `MODEL_ROUTER` | `0` / `false` — opt out of auto router; `1` / `true` — force on when syncing env |
+| `FAST_THINK` | Optional `0` / `1` — LiteLLM `think` for **fast** hopper row (default off by tier) |
+| `CODE_THINK` | Optional `0` / `1` — LiteLLM `think` for **code** hopper row (default off by tier) |
 
-On launch, Vision **fills empty** fields from those files (including hopper fast/heavy when router slots are empty). Use **Settings → Ollama env files → Sync from env files** to overwrite model, Ollama base, and router hopper from disk, then **Start Local LLM** and **Ping stack** in the same section (same as **Terminal → Local LLM**). **Save** (persists Settings), then **Terminal → Start** (session).
+| `FAST_REASONING_STRENGTH` / `CODE_REASONING_STRENGTH` / `THINK_REASONING_STRENGTH` | Optional `low` / `medium` / `high` / `xhigh` — Muse Glimmer reasoning strength per tier (see below) |
+| `{TIER}_MODEL_REASONING_STRENGTH`, `{TIER}_MODEL_{N}_REASONING_STRENGTH` | Per-slot override (slot 0 / slots 1–9), same pattern as `*_MODEL_THINK` |
+| `REASONING_STRENGTH_MODELS` | Comma-separated model-name substrings that receive the line (default `glimmer`) |
+**Think tier** (`THINK_MODEL`) defaults to thinking **on** — there is no `THINK_THINK` env var. Override in Settings hopper (Think toggle or JSON) if needed.
+
+On launch, Vision **fills empty** fields from those files (including hopper fast/code/think when router slots are empty). Use **Settings → Ollama env files → Sync from env files** to overwrite model, Ollama base, and router hopper from disk, then **Start Local LLM** and **Ping stack** in the same section (same as **Terminal → Local LLM**). **Save** (persists Settings), then **Terminal → Start** (session).
+
+## Reasoning strength (Muse Glimmer)
+
+`muse-glimmer-1.5-30b` reasons on every turn and defaults to its maximum level (`Reasoning strength: 512`). **LM Studio ignores request-level reasoning params for this model** (`reasoning_effort`, `chat_template_kwargs.reasoning_effort`, `reasoning.effort` all still render 512). The chat template only appends its own line when the system/developer text does not already contain `reasoning strength:` (case-insensitive), so BrightVision puts `Reasoning strength: N.` at the start of the system prompt.
+
+| Level | N | Measured on one coding prompt |
+|-------|---|-------------------------------|
+| `low` | 8 | 160 tokens / 12 s |
+| `medium` | 32 | 412 tokens / 31 s |
+| `high` | 256 | 855 tokens / 91 s |
+| `xhigh` | 512 (default) | 979 tokens / 83 s |
+
+Meta recommends `high` or `xhigh` for coding and agentic work. Recommended: `CODE_REASONING_STRENGTH=high`, `THINK_REASONING_STRENGTH=xhigh`.
+
+- Applied per routed turn (code, think, fast tiers) when the **model router** is on, via `bright_vision_core/reasoning_strength.py`. Per-slot keys beat the tier key.
+- Unset (or an invalid value) adds nothing; the model default applies.
+- Only model names containing `glimmer` get the line (override with `REASONING_STRENGTH_MODELS`), so Qwen and others never receive it.
+- Check with `lms log stream -s model --filter input`: the rendered system prompt must show the configured number once.
 
 ## Quick path (macOS)
 

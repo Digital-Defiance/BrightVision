@@ -40,7 +40,6 @@ async def test_agent_coder_initialize_mcp_tools_with_headless_args(
         from_coder=base,
         edit_format="agent",
         summarize_from_coder=False,
-        num_cache_warming_pings=0,
         coder_commit_hashes=base.coder_commit_hashes,
         args=headless_args,
         done_messages=[],

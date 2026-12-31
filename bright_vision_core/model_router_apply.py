@@ -1,20 +1,34 @@
-"""Apply a route decision to a live cecli Coder (swap main_model + Ollama keep_alive)."""
+"""Re-export from cecli.hopper.apply (BrightVision compatibility shim)."""
 
-from __future__ import annotations
+from cecli import models  # noqa: F401 — unittest.mock patch path
+from cecli.hopper.apply import (  # noqa: F401
+    apply_hopper_extra_params,
+    apply_thinking_extra_params,
+    merge_extra_params,
+)
+from cecli.hopper.apply import apply_route_to_coder as _cecli_apply_route_to_coder
+from cecli.hopper.router import find_pool_entry, normalize_route_role
 
-from cecli import models
-
-from bright_vision_core.model_router import ModelRouterConfig, RouteDecision
+from bright_vision_core.reasoning_strength import apply_reasoning_strength
 
 
-def apply_route_to_coder(coder, decision: RouteDecision, router: ModelRouterConfig) -> None:
-    """Point the coder at the routed model for this turn."""
-    prev = coder.main_model
-    new_model = models.Model(decision.model_name, from_model=prev)
-    if new_model.is_ollama():
-        new_model._ensure_extra_params_dict()
-        keep_alive = (
-            router.keep_alive_fast if decision.tier == "fast" else router.keep_alive_heavy
-        )
-        new_model.extra_params["keep_alive"] = keep_alive
-    coder.main_model = new_model
+def apply_route_to_coder(coder, decision, router) -> None:
+    """cecli route apply + per-tier ``Reasoning strength`` system-prompt line."""
+    _cecli_apply_route_to_coder(coder, decision, router)
+    role = decision.role or normalize_route_role(decision.tier) or "code"
+    pool_entry = (
+        find_pool_entry(router.model_pool, decision.model_name, role)
+        if getattr(router, "model_pool", None)
+        else None
+    )
+    slot = pool_entry.priority_rank if pool_entry is not None else None
+    apply_reasoning_strength(coder.main_model, role, slot)
+
+
+__all__ = [
+    "apply_hopper_extra_params",
+    "apply_route_to_coder",
+    "apply_thinking_extra_params",
+    "merge_extra_params",
+    "models",
+]

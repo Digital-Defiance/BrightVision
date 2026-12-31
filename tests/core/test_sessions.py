@@ -12,7 +12,7 @@ from bright_vision_core.cecli_session_crypto import (
     session_crypto_available,
 )
 from cecli.io import InputOutput
-from cecli.sessions import SessionManager
+from cecli.helpers.sessions import SessionManager
 
 
 @pytest.fixture(autouse=True)
@@ -47,11 +47,11 @@ def mock_coder(monkeypatch):
     conv_manager.get_messages_dict.return_value = []
     files_manager = MagicMock()
     monkeypatch.setattr(
-        "cecli.sessions.ConversationService.get_manager",
+        "cecli.helpers.sessions.payload.ConversationService.get_manager",
         lambda _coder: conv_manager,
     )
     monkeypatch.setattr(
-        "cecli.sessions.ConversationService.get_files",
+        "cecli.helpers.sessions.payload.ConversationService.get_files",
         lambda _coder: files_manager,
     )
 
@@ -77,7 +77,7 @@ def mock_coder(monkeypatch):
     main_model.editor_edit_format = "editor-diff"
     coder.main_model = main_model
     monkeypatch.setattr(
-        "cecli.sessions.models.Model",
+        "cecli.helpers.sessions.payload.models.Model",
         lambda *args, **kwargs: main_model,
     )
 
@@ -144,7 +144,7 @@ def encrypt_coder(mock_coder, session_key_env, monkeypatch):
         session_key_file=None,
     )
     monkeypatch.setattr(
-        "cecli.sessions.models.Model",
+        "cecli.helpers.sessions.payload.models.Model",
         lambda *args, **kwargs: mock_coder.main_model,
     )
     return mock_coder

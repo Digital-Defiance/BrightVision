@@ -8,9 +8,9 @@ _ROADMAP_HINT = (
     "<hint from BrightVision>\n"
     "docs/ROADMAP.md is already in context. For what is next: read "
     '"Suggested fix order" and rows marked **Open** or **Partial** '
-    "(use ReadRange @000→000@ once, or Grep for `| **Open**`). "
+    "(use ReadFile @000→000@ once, or Grep for `| **Open**`). "
     "Do not claim the file was reverted unless you used an edit tool. "
-    "Prefer one ReadRange over repeated identical calls.\n"
+    "Prefer one ReadFile over repeated identical calls.\n"
     "</hint>"
 )
 

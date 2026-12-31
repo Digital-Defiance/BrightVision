@@ -39,8 +39,12 @@ def undo_commit_in_repo(git_repo: GitRepo, io, expected_hash: str | None = None)
         io.tool_error(f"The last commit {full_hex} has more than 1 parent, can't undo.")
         return False
 
-    prev_commit = last_commit.parents[0]
-    changed_files_last_commit = [item.a_path for item in last_commit.diff(prev_commit)]
+    # CommitInfo.parents are hexshas (v1.6+); avoid touching live git.Commit objects.
+    prev_sha = last_commit.parents[0]
+    diff_output = git_repo.repo.git.diff("--name-only", prev_sha, full_hex)
+    changed_files_last_commit = (
+        [f for f in diff_output.splitlines() if f] if diff_output else []
+    )
 
     for fname in changed_files_last_commit:
         if git_repo.repo.is_dirty(path=fname):
@@ -49,8 +53,10 @@ def undo_commit_in_repo(git_repo: GitRepo, io, expected_hash: str | None = None)
             )
             return False
         try:
-            prev_commit.tree[fname]
-        except KeyError:
+            tree_output = git_repo.repo.git.ls_tree(prev_sha, "--", fname)
+            if not tree_output:
+                raise KeyError
+        except (KeyError, ANY_GIT_ERROR):
             io.tool_error(
                 f"The file {fname} was not in the repository in the previous commit. Cannot"
                 " undo safely."
