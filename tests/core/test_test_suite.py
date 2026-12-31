@@ -336,6 +336,26 @@ def test_plan_includes_implement_auto_advance_when_opted_in(monkeypatch):
     assert ids.index("e2e:llm:implement-auto-advance") == ids.index("e2e:llm") + 1
 
 
+def test_build_step_env_implement_auto_advance_sets_flag_and_llm_env(monkeypatch, tmp_path):
+    from bright_vision_core.test_suite import local_llm as ll
+    from bright_vision_core.test_suite.manifest import SuiteStep
+
+    (tmp_path / "local-llm.env").write_text("BRIGHTVISION_LLM_BACKEND=lmstudio\n", encoding="utf-8")
+    monkeypatch.setattr(ll, "repo_root", lambda: tmp_path)
+    monkeypatch.setenv("BRIGHTVISION_LLM_BACKEND", "lmstudio")
+    monkeypatch.delenv("BV_SUITE_USE_ENV_MODEL", raising=False)
+    step = SuiteStep(
+        "e2e:llm:implement-auto-advance",
+        "opt-in",
+        ("yarn", "test:e2e:llm", "implement-auto-advance-llm.spec.ts"),
+        requires_ollama=True,
+    )
+    env = build_step_env(step, suite_run=True, base={}, cwd=tmp_path)
+    assert env["E2E_IMPLEMENT_AUTO_ADVANCE_LLM"] == "1"
+    assert env["E2E_LLM"] == "1"
+    assert env.get("E2E_CODE_MODEL")
+
+
 def test_plan_omits_implement_auto_advance_by_default(monkeypatch):
     from bright_vision_core.test_suite.manifest import plan_steps
 

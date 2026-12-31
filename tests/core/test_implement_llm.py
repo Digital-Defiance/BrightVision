@@ -1,4 +1,4 @@
-"""LLM e2e: implement turn on generic fixture (ContextManager create + EditText on named path)."""
+"""LLM e2e: implement turn on generic fixture (ManageResources create + WriteFile on named path)."""
 
 from __future__ import annotations
 
@@ -111,8 +111,8 @@ def _ensure_implement_workspace() -> str:
 def _implement_message() -> str:
     return (
         "/agent Implement only implementation task 2: Implement auth token helper in "
-        "`src/auth/token.ts` (depends: 1). Use ContextManager create on the missing file, "
-        "then ReadRange and EditText. Export a function getToken(): string. "
+        "`src/auth/token.ts` (depends: 1). Use ManageResources create on the missing file, "
+        "then ReadFile and WriteFile. Export a function getToken(): string. "
         "Do not ls or explore other paths."
     )
 
@@ -197,7 +197,7 @@ class TestImplementLlm(unittest.TestCase):
         tool_success = "edittext" in tools or "contextmanager" in tools or "successfully" in tools
         self.assertTrue(
             created_on_disk or tool_success,
-            "expected EditText/ContextManager activity or token file on disk",
+            "expected WriteFile/ManageResources activity or token file on disk",
         )
 
 

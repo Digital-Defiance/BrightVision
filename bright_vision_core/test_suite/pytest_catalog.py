@@ -5,13 +5,22 @@ from __future__ import annotations
 import json
 import re
 from functools import lru_cache
+from pathlib import Path
 
 from bright_vision_core.test_suite.timing import repo_root
 
 
 @lru_cache(maxsize=1)
 def _package_json_scripts() -> dict[str, str]:
-    return json.loads((repo_root() / "package.json").read_text(encoding="utf-8"))["scripts"]
+    # cwd may be a user project / temp workspace (no BV_ROOT) — fall back to the source tree.
+    for root in (repo_root(), Path(__file__).resolve().parents[2]):
+        try:
+            scripts = json.loads((root / "package.json").read_text(encoding="utf-8")).get("scripts")
+        except (OSError, ValueError):
+            continue
+        if scripts:
+            return scripts
+    return {}
 
 
 def _pytest_paths_in_script(script_name: str) -> frozenset[str]:

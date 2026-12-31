@@ -7,7 +7,7 @@ import {
 
 describe('isInsideIncompleteToolCall', () => {
   it('detects open tool_call without close', () => {
-    const partial = '<tool_call>\n<function=Local_ReadRange>\n[{"file_path": "'
+    const partial = '<tool_call>\n<function=Local_ReadFile>\n[{"file_path": "'
     expect(isInsideIncompleteToolCall(partial)).toBe(true)
   })
 
@@ -26,7 +26,7 @@ describe('isNonBreakingToolOutput', () => {
 
   it('matches edit-failure auto-continue status', () => {
     expect(
-      isNonBreakingToolOutput('EditText failed — auto-continuing once with ReadRange guidance…')
+      isNonBreakingToolOutput('WriteFile failed — auto-continuing once with ReadFile guidance…')
     ).toBe(true)
   })
 })
@@ -44,6 +44,6 @@ describe('shouldBreakAssistantStreamForToolEvent', () => {
 
   it('breaks after tool_call completes', () => {
     const stream = '<tool_call>done</tool_call>'
-    expect(shouldBreakAssistantStreamForToolEvent('Tool Call: Local • ReadRange', stream)).toBe(true)
+    expect(shouldBreakAssistantStreamForToolEvent('Tool Call: Local • ReadFile', stream)).toBe(true)
   })
 })

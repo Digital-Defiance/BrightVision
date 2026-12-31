@@ -186,8 +186,9 @@ def build_step_env(
         env.pop("E2E_LLM", None)
         env.pop("E2E_SUPERPROJECT_LLM", None)
     if step.id == "e2e:llm:implement-auto-advance":
+        # Flag only — still needs llm_core_step_env below (CODE model, timeouts).
         env["E2E_IMPLEMENT_AUTO_ADVANCE_LLM"] = "1"
-    elif step.id == "eval:prompts":
+    if step.id == "eval:prompts":
         from bright_vision_core.test_suite.local_llm import eval_prompts_step_env
 
         env.update(eval_prompts_step_env(suite_run=suite_run))

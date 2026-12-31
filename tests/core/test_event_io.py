@@ -17,7 +17,7 @@ def test_tool_output_skips_undo_hint_sse() -> None:
 
 def test_tool_output_emits_other_messages() -> None:
     io = EventIO()
-    io.tool_output("Tool Call: Local • ReadRange")
+    io.tool_output("Tool Call: Local • ReadFile")
     assert len(io.events) == 1
     assert io.events[0]["type"] == "tool_output"
 

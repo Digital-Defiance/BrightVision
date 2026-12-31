@@ -43,7 +43,6 @@ async def hot_reload_coder(io: EventIO, old_coder: Coder) -> Coder:
     kwargs: dict[str, Any] = {
         "io": io,
         "from_coder": old_coder,
-        "num_cache_warming_pings": 0,
         "args": old_coder.args,
     }
     new_coder = await Coder.create(**kwargs)

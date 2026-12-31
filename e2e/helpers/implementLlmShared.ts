@@ -13,19 +13,19 @@ function resolveImplementTurnTimeoutMs(): number {
   return seconds * 1000
 }
 
-/** /agent + ContextManager/EditText on CODE tier — often 6–20+ min on local heavy models. */
+/** /agent + ManageResources/WriteFile on CODE tier — often 6–20+ min on local heavy models. */
 export const IMPLEMENT_AGENT_TURN_TIMEOUT_MS = resolveImplementTurnTimeoutMs()
 
 /** Playwright spec timeout: two turn caps + warmup headroom. */
 export const IMPLEMENT_SPEC_TIMEOUT_MS = IMPLEMENT_AGENT_TURN_TIMEOUT_MS * 2 + 300_000
 
-function assertNotContextManagerStall(tools: string, onDisk: boolean) {
+function assertNotManageResourcesStall(tools: string, onDisk: boolean) {
   const lower = tools.toLowerCase()
   if (onDisk || lower.includes('edittext')) return
   const retries = (tools.match(/Retrying in 0\.2 seconds/gi) || []).length
   if (retries >= 6) {
     throw new Error(
-      `ContextManager retry loop (${retries}x) without EditText — ${tools.slice(-2000)}`
+      `ManageResources retry loop (${retries}x) without WriteFile — ${tools.slice(-2000)}`
     )
   }
 }
@@ -62,7 +62,7 @@ export async function sendPrefilledImplementChat(
   opts: {
     expectInInput?: RegExp[]
     expectInUserBubble?: RegExp[]
-    /** Steer small models away from endless ContextManager exploration (pytest parity). */
+    /** Steer small models away from endless ManageResources exploration (pytest parity). */
     appendText?: string
   } = {}
 ) {
@@ -84,7 +84,7 @@ export async function sendPrefilledImplementChat(
   }
 }
 
-/** Auto-advance verify gate needs a real file edit — ContextManager-only is not enough. */
+/** Auto-advance verify gate needs a real file edit — ManageResources-only is not enough. */
 export async function assertDeliverableOnDisk(
   page: Page,
   relPath: string,
@@ -112,21 +112,21 @@ export async function assertDeliverableOrToolActivity(
     const toolText = await page.getByTestId('chat-tool-output').allInnerTexts().catch(() => [])
     const toolsJoined = toolText.join('\n')
     const lower = toolsJoined.toLowerCase()
-    assertNotContextManagerStall(toolsJoined, onDisk)
+    assertNotManageResourcesStall(toolsJoined, onDisk)
     const toolActivity =
       lower.includes('edittext') ||
       (lower.includes('successfully') && onDisk) ||
       lower.includes('contextmanager')
     if (onDisk || toolActivity) return
     throw new Error(
-      `expected ${relPath} on disk or EditText/ContextManager tool output; tools: ${
+      `expected ${relPath} on disk or WriteFile/ManageResources tool output; tools: ${
         toolText.join(' | ') || '(none)'
       }`
     )
   }).toPass({ timeout: timeoutMs })
 }
 
-/** Auto-advance verify gate needs EditText — ContextManager-only loops do not count. */
+/** Auto-advance verify gate needs WriteFile — ManageResources-only loops do not count. */
 export async function assertImplementEditForAutoAdvance(
   page: Page,
   relPath: string,
@@ -137,11 +137,11 @@ export async function assertImplementEditForAutoAdvance(
     const onDisk = fs.existsSync(absPath) && fs.readFileSync(absPath, 'utf8').trim().length > 0
     const tools = await allToolOutputText(page)
     const lower = tools.toLowerCase()
-    assertNotContextManagerStall(tools, onDisk)
+    assertNotManageResourcesStall(tools, onDisk)
     if (onDisk) return
     if (lower.includes('edittext')) return
     throw new Error(
-      `expected ${relPath} on disk or EditText for auto-advance; tools tail: ${tools.slice(-1500) || '(none)'}`
+      `expected ${relPath} on disk or WriteFile for auto-advance; tools tail: ${tools.slice(-1500) || '(none)'}`
     )
   }).toPass({ timeout: timeoutMs })
 }
@@ -172,7 +172,7 @@ export async function waitForImplementTurnSettled(
 
 function assertNoAutoAdvanceBlockers(tools: string) {
   if (/Skipped auto-advance/i.test(tools)) {
-    throw new Error(`auto-advance skipped (need EditText edits): ${tools.slice(-2500)}`)
+    throw new Error(`auto-advance skipped (need WriteFile edits): ${tools.slice(-2500)}`)
   }
   if (/Verify failed/i.test(tools)) {
     throw new Error(`verify failed: ${tools.slice(-2500)}`)
@@ -188,7 +188,7 @@ export async function waitForImplementAutoAdvance(
   await expect(async () => {
     const tools = await allToolOutputText(page)
     assertNoAutoAdvanceBlockers(tools)
-    assertNotContextManagerStall(tools, false)
+    assertNotManageResourcesStall(tools, false)
     const users = await page.getByTestId('chat-message-user').allInnerTexts().catch(() => [])
     const userJoined = users.join('\n')
     const advanced =
@@ -218,7 +218,7 @@ export async function waitForImplementAutoAdvanceTurn(
     const tools = await allToolOutputText(page)
     assertNoAutoAdvanceBlockers(tools)
     const onDisk = fs.existsSync(absPath) && fs.readFileSync(absPath, 'utf8').trim().length > 0
-    assertNotContextManagerStall(tools, onDisk)
+    assertNotManageResourcesStall(tools, onDisk)
     const users = await page.getByTestId('chat-message-user').allInnerTexts().catch(() => [])
     const userJoined = users.join('\n')
     const advanced =

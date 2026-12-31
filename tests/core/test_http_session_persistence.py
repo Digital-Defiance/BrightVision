@@ -22,7 +22,7 @@ from bright_vision_core.cecli_session_crypto import (
     require_session_crypto_module,
     session_crypto_available,
 )
-from cecli.sessions import SessionManager
+from cecli.helpers.sessions import SessionManager
 from cecli.utils import GitTemporaryDirectory
 
 

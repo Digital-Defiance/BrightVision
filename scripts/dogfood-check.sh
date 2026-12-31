@@ -3,6 +3,8 @@
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# Repo-root cecli/ must not shadow the installed cecli package (docs/CECLI_PIN.md).
+export PYTHONSAFEPATH=1
 
 fail() {
   echo "dogfood-check: $*" >&2

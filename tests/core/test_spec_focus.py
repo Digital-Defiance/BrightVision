@@ -149,7 +149,7 @@ class TestSpecFocusGating(unittest.TestCase):
             self.assertIn("Implementation tasks", text)
             self.assertIn("Scaffold lib/", text)
             self.assertIn("Implementation turn (tools)", text)
-            self.assertIn("EditText", text)
+            self.assertIn("WriteFile", text)
             self.assertIn("Workspace snapshot", text)
 
     def test_implement_turn_detects_agent_prefix(self):

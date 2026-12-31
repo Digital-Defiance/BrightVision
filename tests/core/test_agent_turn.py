@@ -188,7 +188,7 @@ def test_agent_stall_detection_and_auto_continue():
         coder=None,
     )
     wrote = explore_only + [
-        {"type": "tool_output", "text": "Successfully executed EditText."},
+        {"type": "tool_output", "text": "Successfully executed WriteFile."},
     ]
     assert agent_had_write_tool_in_events(wrote)
     # Empty Ollama still counts as stalled (partial progress — continue to finish).
@@ -240,7 +240,7 @@ def test_agent_context_pressure_and_abort():
 
     err = {
         "type": "tool_error",
-        "text": "Error in EditText: Please call `ReadRange` first to make sure edits are appropriately scoped",
+        "text": "Error in WriteFile: Please call `ReadFile` first to make sure edits are appropriately scoped",
     }
     assert is_readrange_first_edit_error_event(err)
     assert not is_readrange_first_edit_error_event({"type": "tool_error", "text": "other"})
@@ -369,7 +369,7 @@ def test_readrange_tool_error_abort():
     }
     edit_err = {
         "type": "tool_error",
-        "text": "Error in EditText: Please call `ReadRange` first",
+        "text": "Error in WriteFile: Please call `ReadFile` first",
     }
 
     assert is_readrange_tool_error_event(traceback_err)
@@ -385,7 +385,7 @@ def test_readrange_tool_error_abort():
         edit_failure_continuation=False,
     )
     msg = readrange_failure_abort_warning(total=2)
-    assert "ReadRange failure" in msg
+    assert "ReadFile failure" in msg
     assert "Implement" in msg
 
 
@@ -406,7 +406,7 @@ def test_edit_tool_failures_in_events():
         {"type": "tool_output", "text": "ok"},
         {
             "type": "tool_error",
-            "text": "Error in EditText: Please call `ReadRange` first",
+            "text": "Error in WriteFile: Please call `ReadFile` first",
         },
     ]
     assert len(edit_tool_failures_in_events(events)) == 1
@@ -416,11 +416,11 @@ def test_edit_failure_turn_warning_no_edits():
     from bright_vision_core.agent_turn import edit_failure_turn_warning
 
     msg = edit_failure_turn_warning(
-        events=[{"type": "tool_error", "text": "Error in EditText: No edits were successfully applied"}],
+        events=[{"type": "tool_error", "text": "Error in WriteFile: No edits were successfully applied"}],
         edited_files=[],
     )
     assert msg is not None
-    assert "ReadRange" in msg
+    assert "ReadFile" in msg
     assert "UpdateTodoList" in msg
 
 
@@ -428,17 +428,17 @@ def test_edit_failure_turn_warning_with_partial_edits():
     from bright_vision_core.agent_turn import edit_failure_turn_warning
 
     msg = edit_failure_turn_warning(
-        events=[{"type": "tool_error", "text": "Error in EditText: bounds"}],
+        events=[{"type": "tool_error", "text": "Error in WriteFile: bounds"}],
         edited_files=["lib/foo.dart"],
     )
     assert msg is not None
-    assert "One or more EditText calls failed" in msg
+    assert "One or more WriteFile calls failed" in msg
 
 
 def test_should_auto_continue_after_edit_failure():
     from bright_vision_core.agent_turn import should_auto_continue_after_edit_failure
 
-    events = [{"type": "tool_error", "text": "Error in EditText: fail"}]
+    events = [{"type": "tool_error", "text": "Error in WriteFile: fail"}]
     assert should_auto_continue_after_edit_failure(
         events=events, agent_cmd=False, edit_failure_continuation=False
     )
@@ -465,7 +465,7 @@ def test_malformed_edittext_json_detection_and_continue_message():
 
     warn = {
         "type": "tool_warning",
-        "text": "Malformed JSON arguments in tool EditText: Expecting value",
+        "text": "Malformed JSON arguments in tool WriteFile: Expecting value",
     }
     assert is_edit_tool_failure_event(warn)
     assert malformed_edittext_json_in_events([warn])
@@ -543,9 +543,9 @@ def test_duplicate_tool_call_detection_and_abort():
 
     dup_event = {
         "type": "tool_error",
-        "text": "Error in ContextManager: Tool 'ContextManager' has been called with identical parameters. Duplicate tool call rejected.",
+        "text": "Error in ManageResources: Tool 'ManageResources' has been called with identical parameters. Duplicate tool call rejected.",
     }
-    other_error = {"type": "tool_error", "text": "Error in EditText: bounds"}
+    other_error = {"type": "tool_error", "text": "Error in WriteFile: bounds"}
     wrong_type = {"type": "tool_output", "text": "Duplicate tool call rejected."}
 
     assert is_duplicate_tool_call_error_event(dup_event)
@@ -612,7 +612,7 @@ def test_implement_context_only_abort_and_llm_retry_storm():
         should_abort_turn_for_llm_retry_storm,
     )
 
-    cm = {"type": "tool_output", "text": "Tool Call: Local • ContextManager\nargs"}
+    cm = {"type": "tool_output", "text": "Tool Call: Local • ManageResources\nargs"}
     retry = {"type": "tool_output", "text": "Retrying in 0.2 seconds..."}
     edit_ok = {"type": "tool_output", "text": "Applied 1 edits in src/auth/token.ts"}
 
@@ -657,8 +657,8 @@ def test_implement_context_only_abort_and_llm_retry_storm():
     ctx_msg = implement_context_only_abort_warning(
         llm_rounds=6, context_manager_calls=2, llm_retries=4
     )
-    assert "no EditText save" in ctx_msg
-    assert "ContextManager" in ctx_msg
+    assert "no WriteFile save" in ctx_msg
+    assert "ManageResources" in ctx_msg
 
     storm_msg = llm_retry_storm_abort_warning(total=6)
     assert "LLM retry" in storm_msg

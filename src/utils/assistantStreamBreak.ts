@@ -1,6 +1,6 @@
 const UNDO_HINT_RE = /^You can use \/undo to undo and discard each cecli commit\.\s*$/i
 const AUTO_CONTINUE_STATUS_RE =
-  /^EditText failed — auto-continuing once with ReadRange guidance…\s*$/i
+  /^(?:WriteFile|EditFile) failed — auto-continuing once with ReadFile guidance…\s*$/i
 const TOKEN_USAGE_RE = /^\d+k?\s*[↑↓↧]\s*\d+k?\s*[↑↓↧]/i
 
 /** True while the model is mid-stream inside `<tool_call>…</tool_call>`. */

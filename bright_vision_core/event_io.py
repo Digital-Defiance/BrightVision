@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import uuid
 from collections import deque
@@ -23,6 +24,9 @@ _UNDO_HINT = "You can use /undo to undo and discard each cecli commit."
 
 def _headless_llm_test_mode() -> bool:
     return os.environ.get("BV_TEST_SUITE_ACTIVE") == "1" or os.environ.get("E2E_LLM") == "1"
+
+
+_APPLIED_EDITS_RE = re.compile(r"Applied \d+ edits? in (.+)")
 
 
 class EventIO(InputOutput):
@@ -45,6 +49,9 @@ class EventIO(InputOutput):
         self.echo_to_console = echo_to_console
         self.events: list[dict[str, Any]] = []
         self.debug_event_ring: deque[dict[str, Any]] = deque(maxlen=_DEBUG_EVENT_RING_MAX)
+        # Paths from "Applied N edits in <path>" this turn. cecli's Yield tool and turn end
+        # clear coder.files_edited_by_tools, so the post-turn gates read this instead.
+        self.turn_edited_paths: set[str] = set()
         self._confirm_lock = threading.Lock()
         self._confirm_events: dict[str, threading.Event] = {}
         self._confirm_answers: dict[str, bool] = {}
@@ -83,10 +90,19 @@ class EventIO(InputOutput):
         event = {"type": event_type, **payload}
         self.events.append(event)
         self.debug_event_ring.append(event)
+        self._track_turn_edit(event)
         if self.on_event:
             self.on_event(event)
         return event
 
+    def _track_turn_edit(self, event: dict[str, Any]) -> None:
+        kind = event.get("type")
+        if kind == "user_message":
+            self.turn_edited_paths.clear()
+        elif kind == "tool_output":
+            match = _APPLIED_EDITS_RE.search(str(event.get("text") or ""))
+            if match:
+                self.turn_edited_paths.add(match.group(1).strip().replace("\\", "/"))
     def emit_progress(
         self,
         *,

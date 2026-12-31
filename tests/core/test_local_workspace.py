@@ -12,7 +12,7 @@ import yaml
 
 class TestLocalWorkspaceConfig(unittest.TestCase):
     def test_validate_path_or_repo_exclusive(self):
-        from cecli.helpers.monorepo.config import validate_config
+        from cecli.helpers.workspaces.config import validate_config
 
         validate_config(
             {
@@ -29,8 +29,8 @@ class TestLocalWorkspaceConfig(unittest.TestCase):
             )
 
     def test_union_tracked_files_two_repos(self):
-        from cecli.helpers.monorepo.config import load_workspace_config_file
-        from cecli.helpers.monorepo.local_workspace import union_tracked_files
+        from cecli.helpers.workspaces.config import load_workspace_config_file
+        from cecli.helpers.workspaces.paths import union_tracked_files
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -88,8 +88,8 @@ class TestLocalWorkspaceConfig(unittest.TestCase):
             self.assertIn("b/README.md", files)
 
     def test_create_git_workspace_prefers_yaml_over_submodules(self):
-        from cecli.helpers.monorepo.local_workspace import find_workspace_config_file
-        from bright_vision_core.git_workspace import create_git_workspace
+        from cecli.helpers.workspaces.paths import find_workspace_config_file
+        from bright_vision_core.git_workspace import RepoSet, create_git_workspace
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -117,9 +117,10 @@ class TestLocalWorkspaceConfig(unittest.TestCase):
             repo = create_git_workspace(_Io(), [str(root)], str(root))
             from cecli.repo import GitRepo
 
+            # YAML present → plain GitRepo (not RepoSet submodule facade).
+            # Layout lives on cecli WorkspaceManager, not GitRepo attrs (v1.6+).
             self.assertIsInstance(repo, GitRepo)
-            self.assertTrue(getattr(repo, "is_workspace", False))
-            self.assertEqual(getattr(repo, "workspace_layout", None), "local")
+            self.assertNotIsInstance(repo, RepoSet)
 
     def test_describe_cecli_workspace_absent(self):
         from bright_vision_core.workspace_config import describe_cecli_workspace
@@ -130,7 +131,7 @@ class TestLocalWorkspaceConfig(unittest.TestCase):
             self.assertEqual(info["project_count"], 0)
 
     def test_find_workspace_config_file_walks_up(self):
-        from cecli.helpers.monorepo.local_workspace import find_workspace_config_file
+        from cecli.helpers.workspaces.paths import find_workspace_config_file
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -19,12 +19,12 @@ def _tool_error(text: str) -> dict:
 
 
 def _clean_edit_turn() -> list[dict]:
-    """ReadRange before EditText, one successful edit, no errors — the happy path."""
+    """ReadFile before WriteFile, one successful edit, no errors — the happy path."""
     return [
         {"type": "user_message", "text": "/agent add a docstring"},
-        _tool_output("Tool Call: Local • ReadRange"),
+        _tool_output("Tool Call: Local • ReadFile"),
         _tool_output("✅ Retrieved context for 1 operation(s)"),
-        _tool_output("Tool Call: Local • EditText"),
+        _tool_output("Tool Call: Local • WriteFile"),
         _tool_output("Applied 1 edits in foo.py"),
         _tool_output("12k ↑ 40 ↓ 12k ↑↓"),
         {"type": "done", "assistant_text": "Added the docstring."},
@@ -46,8 +46,8 @@ def test_clean_turn_follows_contract():
 
 def test_edit_without_readrange_breaks_contract():
     events = [
-        _tool_output("Tool Call: Local • EditText"),
-        _tool_error("Error in EditText: Please call `ReadRange` first"),
+        _tool_output("Tool Call: Local • WriteFile"),
+        _tool_error("Error in WriteFile: Please call `ReadFile` first"),
     ]
     m = score_turn(events)
     assert m.followed_edit_contract is False
@@ -57,12 +57,12 @@ def test_edit_without_readrange_breaks_contract():
 
 def test_readrange_after_edit_does_not_count_as_before():
     events = [
-        _tool_output("Tool Call: Local • EditText"),
+        _tool_output("Tool Call: Local • WriteFile"),
         _tool_output("Applied 1 edits in foo.py"),
         _tool_output("✅ Retrieved context for 1 operation(s)"),
     ]
     m = score_turn(events)
-    # ReadRange success came *after* the first successful edit.
+    # ReadFile success came *after* the first successful edit.
     assert m.readrange_before_first_edit is False
     assert m.followed_edit_contract is False
 
@@ -89,6 +89,6 @@ def test_error_event_and_token_limit_lower_score():
 
 
 def test_readrange_error_counts():
-    m = score_turn([_tool_error("Error in ReadRange: invalid markers")])
+    m = score_turn([_tool_error("Error in ReadFile: invalid markers")])
     assert m.readrange_error_count == 1
     assert m.followed_edit_contract is False

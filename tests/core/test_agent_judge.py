@@ -75,16 +75,16 @@ def test_parse_garbage_is_safe():
 def test_transcript_keeps_signal_drops_noise():
     events = [
         {"type": "user_message", "text": "/agent fix greet()"},
-        {"type": "tool_output", "text": "Tool Call: Local • EditText"},
+        {"type": "tool_output", "text": "Tool Call: Local • WriteFile"},
         {"type": "tool_output", "text": "12k ↑ 40 ↓ 12k ↑↓"},  # token footer noise
         {"type": "tool_output", "text": "Running git status"},  # noise prefix
-        {"type": "tool_error", "text": "Error in ReadRange"},
+        {"type": "tool_error", "text": "Error in ReadFile"},
         {"type": "done", "assistant_text": "Updated greet()."},
     ]
     t = transcript_from_events(events)
     assert "USER: /agent fix greet()" in t
-    assert "EditText" in t
-    assert "TOOL_ERROR: Error in ReadRange" in t
+    assert "WriteFile" in t
+    assert "TOOL_ERROR: Error in ReadFile" in t
     assert "ASSISTANT_SUMMARY: Updated greet()." in t
     assert "↑↓" not in t
     assert "Running git status" not in t

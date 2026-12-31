@@ -65,8 +65,8 @@ def implement_workspace():
         yield Path(root)
 
 
-class TestEditTextToolJsonCoercion:
-    """Local models glue/split tool args — must not break EditText / UpdateTodoList."""
+class TestWriteFileToolJsonCoercion:
+    """Local models glue/split tool args — must not break WriteFile / UpdateTodoList."""
 
     @pytest.mark.parametrize(
         "raw,expected_keys",

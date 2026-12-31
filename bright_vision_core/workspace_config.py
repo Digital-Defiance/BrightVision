@@ -73,7 +73,7 @@ def describe_cecli_workspace(workspace: Path) -> dict[str, Any]:
         loaded = yaml.safe_load(raw) or {}
         if not isinstance(loaded, dict):
             return out
-        from cecli.helpers.monorepo.config import validate_config
+        from cecli.helpers.workspaces.config import validate_config
 
         validate_config(loaded)
         out["name"] = loaded.get("name")

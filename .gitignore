@@ -83,3 +83,6 @@ test-everything-log.txt
 
 #Ignore cursor AI rules
 .cursor/rules/codacy.mdc
+
+# Agent workflow reports
+.agents/

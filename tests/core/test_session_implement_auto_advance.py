@@ -129,6 +129,44 @@ class TestSessionImplementAutoAdvance:
         assert advance_messages
         assert advance_messages[0].startswith("Implement only implementation task 3")
 
+    def test_auto_advance_survives_yield_clearing_files_edited_by_tools(
+        self, auto_advance_workspace: Path, monkeypatch: pytest.MonkeyPatch
+    ):
+        """cecli's Yield wipes coder.files_edited_by_tools; the gate must use recorded edits."""
+        advance_messages: list[str] = []
+        original_run_message = Session.run_message
+        def wrapped_run_message(self, message, **kwargs):
+            if message.startswith("Implement only implementation task 3"):
+                advance_messages.append(message)
+                yield self.io.emit("done", assistant_text="")
+                return
+            yield from original_run_message(self, message, **kwargs)
+        monkeypatch.setattr(Session, "run_message", wrapped_run_message)
+        monkeypatch.setattr(
+            "bright_vision_core.implement_verify.run_verify_command",
+            lambda *_a, **_k: (True, "ok"),
+        )
+        session = Session.create(str(auto_advance_workspace), yes=True, dry_run=True)
+        gen = session.run_message(
+            _step2_message(),
+            preproc=False,
+            active_todo_id=_TASK_ID,
+            inject_todo_spec=True,
+            spec_focus=False,
+        )
+        try:
+            for event in gen:
+                if event is None:
+                    continue
+                if event.get("type") == "user_message":
+                    # WriteFile succeeds (event stream only), then Yield clears the set.
+                    session.io.tool_output("Applied 1 edits in src/auth/token.ts")
+                    session.coder.files_edited_by_tools = set()
+        finally:
+            gen.close()
+        assert not session.coder.files_edited_by_tools
+        assert advance_messages
+        assert advance_messages[0].startswith("Implement only implementation task 3")
     def test_auto_advance_skipped_without_edits(
         self, auto_advance_workspace: Path, monkeypatch: pytest.MonkeyPatch
     ):

@@ -16,9 +16,14 @@ AGENT_TURN_FEATURES = {
     "implement_continue_after_edit_failure": True,
 }
 
+# cecli <=1.10 named these EditFile/ResourceManager; v1.18 renamed them. Detectors accept both.
+_WRITE_TOOL_NAMES = ("WriteFile", "EditFile")
+_RESOURCE_TOOL_NAMES = ("ManageResources", "ResourceManager")
 _EDIT_TOOL_ERROR_MARKERS = (
-    "Error in EditText",
-    "Error in ContextManager",
+    "Error in WriteFile",
+    "Error in ManageResources",
+    "Error in EditFile",
+    "Error in ResourceManager",
     "No edits were successfully applied",
 )
 
@@ -56,7 +61,7 @@ AGENT_CONTEXT_DEAD_END_INPUT_FUDGE = 0.7
 AGENT_CONTEXT_PRESSURE_CUMULATIVE = 200_000
 AGENT_CONTEXT_ABORT_CUMULATIVE = 220_000
 
-_READRANGE_FIRST_EDIT_ERROR = "Please call `ReadRange` first"
+_READRANGE_FIRST_EDIT_ERROR = "Please call `ReadFile` first"
 
 _SAFE_SHELL_PREFIX = re.compile(
     r"^(find|ls|tree|pwd|cat|head|tail|wc|file|rg|grep|git\s+(status|log|branch|diff|show)|"
@@ -167,14 +172,14 @@ def is_readrange_first_edit_error_event(event: dict) -> bool:
 
 
 def is_readrange_tool_error_event(event: dict) -> bool:
-    """ReadRange execute/format failures (not EditText 'call ReadRange first')."""
+    """ReadFile execute/format failures (not WriteFile 'call ReadFile first')."""
     if event.get("type") != "tool_error":
         return False
     text = str(event.get("text") or "")
     if is_readrange_first_edit_error_event(event):
         return False
     markers = (
-        "Error in ReadRange",
+        "Error in ReadFile",
         "read_range.py",
         "Errors encountered for",
         "Tool Output Error: readrange",
@@ -185,9 +190,9 @@ def is_readrange_tool_error_event(event: dict) -> bool:
 
 def readrange_failure_abort_warning(*, total: int) -> str:
     return (
-        f"Stopped this turn after {total} ReadRange failure(s). "
+        f"Stopped this turn after {total} ReadFile failure(s). "
         "Use string markers `@000` / `000@` for empty files — not line numbers. "
-        "Retry with **Implement** on one step after **Clear chat**; do not loop on ReadRange."
+        "Retry with **Implement** on one step after **Clear chat**; do not loop on ReadFile."
     )
 
 
@@ -216,15 +221,15 @@ def agent_context_pressure_warning(*, cumulative: int, rounds: int) -> str:
     return (
         f"/agent context pressure: ~{cum_label} tokens processed across ~{rounds} model calls. "
         "Finish with **Implement** on one numbered step instead of a long /agent loop. "
-        "Call **ReadRange** before every **EditText**; consider **Clear chat** if edits keep failing."
+        "Call **ReadFile** before every **WriteFile**; consider **Clear chat** if edits keep failing."
     )
 
 
 def agent_context_pressure_abort_warning(*, cumulative: int, rounds: int) -> str:
     cum_label = f"{cumulative // 1000}k" if cumulative >= 1000 else str(cumulative)
     return (
-        f"Stopped /agent: ~{cum_label} tokens across ~{rounds} calls and EditText failed "
-        "(ReadRange required after prior edits). "
+        f"Stopped /agent: ~{cum_label} tokens across ~{rounds} calls and WriteFile failed "
+        "(ReadFile required after prior edits). "
         "Check git diff, then **Clear chat** and use **Tasks → Implement** on one step — "
         "not another /agent resume."
     )
@@ -488,16 +493,19 @@ def spurious_ollama_token_limit_warning() -> str:
         "The local model returned an empty or truncated response (Ollama finish_reason=length "
         "with ~0 output tokens — not a full context window). "
         "Use **Implement** on a single numbered step, **Clear chat**, then retry. "
-        "Avoid batching many files in one EditText call."
+        "Avoid batching many files in one WriteFile call."
     )
 
 
 def agent_had_write_tool_in_events(events: list[dict] | tuple) -> bool:
-    """True when EditText or ContextManager ran this turn."""
+    """True when WriteFile or ManageResources ran this turn."""
     markers = (
-        "Tool Call: Local • EditText",
-        "Tool Call: Local • ContextManager",
-        "Successfully executed EditText",
+        "Tool Call: Local • WriteFile",
+        "Tool Call: Local • ManageResources",
+        "Successfully executed WriteFile",
+        "Tool Call: Local • EditFile",
+        "Tool Call: Local • ResourceManager",
+        "Successfully executed EditFile",
         "Created and made editable",
     )
     for event in events:
@@ -532,7 +540,7 @@ def explore_code_call_count_from_events(events: list[dict] | tuple) -> int:
 def exploration_ls_abort_warning(*, total: int) -> str:
     return (
         f"Stopped this turn after {total} ls call(s) with no file edits. "
-        "If `lib/` is missing, use **ContextManager** to scaffold — do not ls again. "
+        "If `lib/` is missing, use **ManageResources** to scaffold — do not ls again. "
         "**Clear chat** and **Implement** task **1.1** first, then later steps."
     )
 
@@ -562,7 +570,7 @@ def should_abort_turn_for_ls_exploration(
 
 def exploration_repetition_abort_warning() -> str:
     return (
-        "Stopped this turn: repetition guard fired (repeated ls/ReadRange) with no edits. "
+        "Stopped this turn: repetition guard fired (repeated ls/ReadFile) with no edits. "
         "**Clear chat** and **Implement** one prerequisite step (e.g. **1.1** scaffold `lib/`) — "
         "not another resume."
     )
@@ -608,7 +616,8 @@ def duplicate_tool_call_abort_warning(*, total: int) -> str:
 def is_context_manager_tool_output_event(event: dict) -> bool:
     if event.get("type") != "tool_output":
         return False
-    return "Tool Call: Local • ContextManager" in str(event.get("text") or "")
+    text = str(event.get("text") or "")
+    return any(f"Tool Call: Local • {name}" in text for name in _RESOURCE_TOOL_NAMES)
 
 
 def is_llm_retry_tool_output_event(event: dict) -> bool:
@@ -628,7 +637,7 @@ def llm_retry_count_from_events(events: list[dict] | tuple) -> int:
 
 
 def implement_had_edit_text_success(events: list[dict] | tuple) -> bool:
-    """True when EditText applied — ContextManager scaffolding alone does not count."""
+    """True when WriteFile applied — ManageResources scaffolding alone does not count."""
     return any(is_edit_tool_success_event(event) for event in events)
 
 
@@ -641,7 +650,7 @@ def should_abort_implement_context_only_turn(
     events: list[dict] | tuple,
     llm_rounds: int,
 ) -> bool:
-    """Stop implement turns stuck in ContextManager / LLM retries without EditText."""
+    """Stop implement turns stuck in ManageResources / LLM retries without WriteFile."""
     del agent_cmd  # Tasks implement/resume uses /agent transport; guards follow implement_turn.
     if not implement_turn or edit_failure_continuation or agent_continuation:
         return False
@@ -667,11 +676,11 @@ def implement_context_only_abort_warning(
     llm_retries: int,
 ) -> str:
     return (
-        f"Stopped implement turn after ~{llm_rounds} model call(s) with no EditText save "
-        f"({context_manager_calls} ContextManager, {llm_retries} LLM retries). "
-        "Use **ContextManager create** on the named path once, then **ReadRange** (`@000`/`000@`) "
-        "and **EditText** on that file only. **Clear chat** and **Implement** one step — "
-        "do not loop ContextManager or resume."
+        f"Stopped implement turn after ~{llm_rounds} model call(s) with no WriteFile save "
+        f"({context_manager_calls} ManageResources, {llm_retries} LLM retries). "
+        "Use **ManageResources create** on the named path once, then **ReadFile** (`@000`/`000@`) "
+        "and **WriteFile** on that file only. **Clear chat** and **Implement** one step — "
+        "do not loop ManageResources or resume."
     )
 
 
@@ -761,7 +770,7 @@ def empty_ollama_exploration_exhausted(events: list[dict] | tuple) -> bool:
 
 def empty_ollama_exploration_blocked_warning() -> str:
     return (
-        "Skipped auto-continue: Ollama returned empty after exploration (ls/ReadRange) "
+        "Skipped auto-continue: Ollama returned empty after exploration (ls/ReadFile) "
         "with no edits. If `lib/` is missing, **Implement** task **1.1** (scaffold) first. "
         "Otherwise set **Settings → Model router → Heavy keep-alive** to **-1**, "
         "**Terminal → Local LLM → Start**, then **Implement** one step."
@@ -847,10 +856,10 @@ def agent_context_dead_end_warning(
 def agent_continue_after_stall_message() -> str:
     return (
         "/agent Continue the active task. Tool output from exploration is already in context. "
-        "Do **not** run ls, GitStatus, GitLog, or ReadRange again. "
-        "Use **EditText** on **one file** for the current numbered implementation task "
-        "(e.g. fill `lib/core/...` stubs ContextManager created, or edit `pubspec.yaml`). "
-        "One file per EditText call."
+        "Do **not** run ls, GitStatus, GitLog, or ReadFile again. "
+        "Use **WriteFile** on **one file** for the current numbered implementation task "
+        "(e.g. fill `lib/core/...` stubs ManageResources created, or edit `pubspec.yaml`). "
+        "One file per WriteFile call."
     )
 
 
@@ -881,7 +890,7 @@ def agent_ran_flutter_via_shell(events: list[dict] | tuple) -> bool:
 
 def flutter_test_shell_blocked_warning() -> str:
     return (
-        "Do not run `flutter test` via Command — BrightVision runs flutter test at the "
+        "Do not run `flutter test` via Shell — BrightVision runs flutter test at the "
         "end of implement turns. Wait for the ✅/❌ flutter test line before marking test tasks done."
     )
 
@@ -891,8 +900,8 @@ def agent_continue_after_token_limit_message() -> str:
         "/agent Continue the active task from where you stopped. "
         "The previous turn hit a model token limit during tool use. "
         "Implement **only the current numbered task** (e.g. 1.1). "
-        "Use **one EditText call per file** — do not batch many files. "
-        "Do not repeat exploration (grep/ls/git status/ReadRange) unless strictly necessary. "
+        "Use **one WriteFile call per file** — do not batch many files. "
+        "Do not repeat exploration (grep/ls/git status/ReadFile) unless strictly necessary. "
         "Do not reset completed checklist items."
     )
 
@@ -919,7 +928,7 @@ def vibe_token_limit_recovery_warning() -> str:
 
 
 def edit_tool_failures_in_events(events: list[dict] | tuple) -> list[str]:
-    """EditText/ContextManager failure texts from the turn event ring."""
+    """WriteFile/ManageResources failure texts from the turn event ring."""
     failures: list[str] = []
     for event in events:
         if is_edit_tool_failure_event(event):
@@ -932,9 +941,13 @@ def malformed_edittext_json_in_events(events: list[dict] | tuple) -> bool:
         if event.get("type") not in ("tool_error", "tool_warning"):
             continue
         text = _edit_tool_failure_text(event)
-        if "Malformed JSON" in text and "EditText" in text:
+        if "Malformed JSON" in text and _mentions_write_tool(text):
             return True
     return False
+
+
+def _mentions_write_tool(text: str) -> bool:
+    return any(name in text for name in _WRITE_TOOL_NAMES)
 
 
 def _edit_tool_failure_text(event: dict) -> str:
@@ -942,7 +955,7 @@ def _edit_tool_failure_text(event: dict) -> str:
 
 
 def is_edit_tool_failure_event(event: dict) -> bool:
-    """EditText/ContextManager failure from tool_error or tool_warning (e.g. malformed JSON)."""
+    """WriteFile/ManageResources failure from tool_error or tool_warning (e.g. malformed JSON)."""
     if event.get("type") not in ("tool_error", "tool_warning"):
         return False
     text = _edit_tool_failure_text(event)
@@ -950,9 +963,9 @@ def is_edit_tool_failure_event(event: dict) -> bool:
         return False
     if any(marker in text for marker in _EDIT_TOOL_ERROR_MARKERS):
         return True
-    if "Malformed JSON" in text and "EditText" in text:
+    if "Malformed JSON" in text and _mentions_write_tool(text):
         return True
-    return "EditText" in text or "ContextManager" in text
+    return _mentions_write_tool(text) or any(name in text for name in _RESOURCE_TOOL_NAMES)
 
 
 def is_edit_tool_error_event(event: dict) -> bool:
@@ -967,7 +980,7 @@ def is_edit_tool_success_event(event: dict) -> bool:
     text = str(event.get("text") or "")
     return (
         ("Applied " in text and " edits in " in text)
-        or "Successfully executed EditText" in text
+        or any(f"Successfully executed {name}" in text for name in _WRITE_TOOL_NAMES)
         or ("Created '" in text and "editable" in text)
     )
 
@@ -987,7 +1000,7 @@ def should_abort_turn_for_edit_failures(
     edit_failure_continuation: bool,
     implement_turn: bool = False,
 ) -> bool:
-    """Stop a runaway implement turn retrying EditText without ReadRange."""
+    """Stop a runaway implement turn retrying WriteFile without ReadFile."""
     if edit_failure_continuation:
         return False
     if agent_cmd and not implement_turn:
@@ -1002,9 +1015,9 @@ def should_abort_turn_for_edit_failures(
 
 def edit_failure_abort_warning(*, consecutive: int, total: int) -> str:
     return (
-        f"Stopped this turn after {total} EditText failure(s)"
+        f"Stopped this turn after {total} WriteFile failure(s)"
         f"{f' ({consecutive} in a row without a successful read/edit)' if consecutive >= EDIT_FAILURE_ABORT_THRESHOLD else ''}. "
-        "Run **ReadRange** on the target file (`@000`/`000@`), then **EditText** one file only. "
+        "Run **ReadFile** on the target file (`@000`/`000@`), then **WriteFile** one file only. "
         "Do not mark tasks done in UpdateTodoList until edits succeed."
     )
 
@@ -1019,14 +1032,14 @@ def edit_failure_turn_warning(
         return None
     if not edited_files:
         return (
-            "EditText/ContextManager failed and no files were saved this turn. "
-            "Run **ReadRange** on the target file (`@000`/`000@` for new or empty files), "
-            "then **EditText** one file per call. "
+            "WriteFile/ManageResources failed and no files were saved this turn. "
+            "Run **ReadFile** on the target file (`@000`/`000@` for new or empty files), "
+            "then **WriteFile** one file per call. "
             "Do not mark tasks done in UpdateTodoList until edits succeed."
         )
     return (
-        "One or more EditText calls failed this turn (see errors above). "
-        "Run **ReadRange** before editing; one file per EditText call. "
+        "One or more WriteFile calls failed this turn (see errors above). "
+        "Run **ReadFile** before editing; one file per WriteFile call. "
         "Do not mark implementation tasks done until the failed edit succeeds."
     )
 
@@ -1038,7 +1051,7 @@ def should_auto_continue_after_edit_failure(
     edit_failure_continuation: bool,
     implement_turn: bool = False,
 ) -> bool:
-    """One-shot auto-continue for implement/spec-focus turns after EditText failure."""
+    """One-shot auto-continue for implement/spec-focus turns after WriteFile failure."""
     if not AGENT_TURN_FEATURES.get("implement_continue_after_edit_failure"):
         return False
     if edit_failure_continuation:
@@ -1050,8 +1063,8 @@ def should_auto_continue_after_edit_failure(
 
 def edit_failure_continue_message(*, malformed_json: bool = False) -> str:
     base = (
-        "The last EditText failed. Call **ReadRange** on the target file first "
-        "(`@000`/`000@` for new or empty files), then **EditText** exactly one file. "
+        "The last WriteFile failed. Call **ReadFile** on the target file first "
+        "(`@000`/`000@` for new or empty files), then **WriteFile** exactly one file. "
         "Do not update UpdateTodoList until the edit succeeds."
     )
     if malformed_json:

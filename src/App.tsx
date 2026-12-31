@@ -1090,7 +1090,7 @@ function AppShell({
           const sid = sessionInfoIdRef.current
           if (client && sid) hydrateChatFromCoreRef.current(client, sid)
         }
-        // ContextManager added/created files — refresh file count mid-turn
+        // ManageResources added/created files — refresh file count mid-turn
         if (
           text.includes('Made editable') ||
           text.includes('Created and made editable') ||

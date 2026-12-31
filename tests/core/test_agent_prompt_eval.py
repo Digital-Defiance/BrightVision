@@ -4,7 +4,7 @@ Behavioral prompt eval against real Ollama — opt-in with E2E_LLM=1.
 Runs a concrete, well-scoped edit task through the full Vision HTTP -> cecli /agent stack
 and scores the turn with ``bright_vision_core.agent_eval``. This is the objective half of
 "did the new prompt help": it asserts the agent followed the editing contract
-(ReadRange before EditText, no edit/readrange errors, no error event) on a task small
+(ReadFile before WriteFile, no edit/readrange errors, no error event) on a task small
 enough that a 3b local model can complete it.
 
 The score + metrics are printed so a human can eyeball the subjective side, and so two
@@ -147,11 +147,11 @@ class TestAgentPromptEval(unittest.TestCase):
         self.assertEqual(
             metrics.edit_failure_count, 0,
             f"edit failures this turn ({metrics.edit_failure_count}); "
-            "contract requires ReadRange before EditText",
+            "contract requires ReadFile before WriteFile",
         )
         self.assertTrue(
             metrics.readrange_before_first_edit,
-            "first successful edit was not preceded by a ReadRange (contract violation)",
+            "first successful edit was not preceded by a ReadFile (contract violation)",
         )
         self.assertIn("Hello, ", final, f"greet() not updated: {final!r}")
 

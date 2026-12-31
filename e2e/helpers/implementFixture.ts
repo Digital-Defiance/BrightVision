@@ -12,18 +12,18 @@ export const IMPLEMENT_RESUME_STEP2 =
 export const IMPLEMENT_AUTO_ADVANCE_STEP3 =
   '3. Add unit tests in `src/auth/token.test.ts` (depends: 2)'
 
-/** Appended in LLM e2e to reduce ContextManager explore loops on small models. */
+/** Appended in LLM e2e to reduce ManageResources explore loops on small models. */
 export const IMPLEMENT_NAMED_PATH_NUDGE =
-  'Use ContextManager create on the missing file, then ReadRange and EditText. ' +
+  'Use ManageResources create on the missing file, then ReadFile and WriteFile. ' +
   'Export a function getToken(): string. Do not ls or explore other paths.'
 
 export const IMPLEMENT_RESUME_NUDGE =
-  'Use ContextManager create on src/api/handler.test.ts if missing, then ReadRange and EditText. ' +
+  'Use ManageResources create on src/api/handler.test.ts if missing, then ReadFile and WriteFile. ' +
   'Add tests for handleRequest. Do not ls or explore other paths.'
 
-/** Auto-advance verify gate needs EditText — ContextManager-only does not count. */
+/** Auto-advance verify gate needs WriteFile — ManageResources-only does not count. */
 export const IMPLEMENT_AUTO_ADVANCE_NUDGE =
-  `${IMPLEMENT_NAMED_PATH_NUDGE} You must use EditText to write the file; shell or create-only will not advance.`
+  `${IMPLEMENT_NAMED_PATH_NUDGE} You must use WriteFile to write the file; shell or create-only will not advance.`
 
 const REQ = `### REQ-001
 **WHEN** a client calls the API
@@ -55,7 +55,7 @@ function baseTodo(overrides: Record<string, unknown> = {}) {
   }
 }
 
-/** Step 2 names a concrete file path — drives ContextManager create guidance. */
+/** Step 2 names a concrete file path — drives ManageResources create guidance. */
 export function implementNamedPathTodoStore() {
   const tasks_md = `## Implementation tasks
 
@@ -126,7 +126,7 @@ export function implementResumeTodoStore() {
 
 /**
  * Named-path checklist (2 items) with verify + step 3 only in tasks_md.
- * Avoids a third checklist row — the 3-item UI profile confuses models into ContextManager loops.
+ * Avoids a third checklist row — the 3-item UI profile confuses models into ManageResources loops.
  */
 export function implementNamedPathAutoAdvanceTodoStore() {
   const tasks_md = `## Implementation tasks

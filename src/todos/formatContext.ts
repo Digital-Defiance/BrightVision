@@ -140,7 +140,7 @@ export function buildResumeWorkMessage(todo: TodoItem, allTodos: TodoItem[]): st
     return (
       '/agent Continue the active task from where you stopped. ' +
       'A **workspace snapshot** is injected — do **not** ls, Grep, or GitStatus. ' +
-      'Use ReadRange + EditText on the **Next action** file only. ' +
+      'Use ReadFile + WriteFile on the **Next action** file only. ' +
       'Do not reset completed checklist items; work the next incomplete item.' +
       blockedNote
     )
@@ -148,7 +148,7 @@ export function buildResumeWorkMessage(todo: TodoItem, allTodos: TodoItem[]): st
 
   return (
     '/agent Continue the active task checklist from where you stopped. ' +
-    'Use ReadRange and EditText on the next incomplete item — ' +
+    'Use ReadFile and WriteFile on the next incomplete item — ' +
     'do not repeat exploration unless necessary. Do not uncheck completed items.' +
     blockedNote
   )

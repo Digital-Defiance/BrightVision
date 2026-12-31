@@ -139,7 +139,7 @@ test.describe('Implement workspace (mocked core)', () => {
     await expect.poll(() => messageBody.content).toContain('/agent Continue the active task')
     expect(messageBody.inject_todo_spec).toBe(false)
     expect(messageBody.spec_focus).toBe(false)
-    expect(messageBody.content).toContain('ReadRange + EditText')
+    expect(messageBody.content).toContain('ReadFile + WriteFile')
   })
 
   test('Implement with spec-focus pref sends spec_focus and inject_todo_spec', async ({ page }) => {

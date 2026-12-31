@@ -26,7 +26,7 @@ function resumeMessage(): string {
   return (
     '/agent Continue the active task from where you stopped. ' +
     'A **workspace snapshot** is injected — do **not** ls, Grep, or GitStatus. ' +
-    'Use ReadRange + EditText on the **Next action** file only. ' +
+    'Use ReadFile + WriteFile on the **Next action** file only. ' +
     'Do not reset completed checklist items; work the next incomplete item.'
   )
 }

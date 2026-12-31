@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 import type { Project } from '@playwright/test'
 import {
   LLM_E2E_FILE_ORDER,
+  LLM_E2E_IMPLEMENT_AUTO_ADVANCE_FILE,
   LLM_E2E_SPEC_ALL_FILE,
   LLM_E2E_SPEC_FILES,
   LLM_E2E_SPEC_PHASED_FILE,
@@ -9,6 +10,7 @@ import {
 
 const skipSpecGen = process.env['BV_SKIP_SPEC_GEN_E2E'] === '1'
 const specGenPhased = process.env['E2E_SPEC_GEN_PHASED'] === '1'
+const implementAutoAdvance = process.env['E2E_IMPLEMENT_AUTO_ADVANCE_LLM'] === '1'
 
 const llmFiles = skipSpecGen
   ? LLM_E2E_FILE_ORDER.filter((f) => f !== LLM_E2E_SPEC_ALL_FILE)
@@ -98,6 +100,16 @@ function buildLlmProjects(): Project[] {
     projects.push({
       name: `${String(seq++).padStart(2, '0')}-spec-generate-all`,
       testMatch: LLM_E2E_SPEC_ALL_FILE,
+      use: sharedUse,
+    })
+  }
+
+  // Opt-in only (Lab checkbox / suite step). Not in LLM_E2E_FILE_ORDER — without this
+  // project, `yarn test:e2e:llm implement-auto-advance-llm.spec.ts` reports "No tests found".
+  if (implementAutoAdvance) {
+    projects.push({
+      name: `${String(seq++).padStart(2, '0')}-implement-auto-advance`,
+      testMatch: LLM_E2E_IMPLEMENT_AUTO_ADVANCE_FILE,
       use: sharedUse,
     })
   }

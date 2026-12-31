@@ -84,8 +84,13 @@ def _edited_files(coder) -> list[str]:
 
 
 def _saved_workspace_edits(coder) -> list[str]:
-    """Paths written via EditText this turn — not ContextManager context churn."""
-    raw = getattr(coder, "files_edited_by_tools", None) or set()
+    """Paths written via WriteFile this turn — not ManageResources context churn.
+
+    cecli's Yield tool and turn end clear ``coder.files_edited_by_tools``, so paths
+    recorded by ``EventIO`` from "Applied N edits in <path>" events are merged in.
+    """
+    raw = set(getattr(coder, "files_edited_by_tools", None) or ())
+    raw |= set(getattr(getattr(coder, "io", None), "turn_edited_paths", None) or ())
     return sorted(raw) if raw else []
 
 
@@ -391,7 +396,7 @@ class Session:
             commands.coder = coder
             rebind_coder_loop_primitives(coder)
             if headless_args.auto_load:
-                from cecli.sessions import SessionManager
+                from cecli.helpers.sessions import SessionManager
 
                 manager = SessionManager(coder, io)
                 name = headless_args.auto_save_session_name or "auto-save"
@@ -538,8 +543,8 @@ class Session:
                 return None
             return (
                 "Yield rejected: no file edits saved this implement turn. "
-                "Use ContextManager **create** on a missing path named in implementation tasks, "
-                "then ReadRange + EditText, then call Yield again."
+                "Use ManageResources **create** on a missing path named in implementation tasks, "
+                "then ReadFile + WriteFile, then call Yield again."
             )
 
         guard_yield = _implement_yield_guard(
@@ -869,7 +874,7 @@ class Session:
             from bright_vision_core.agent_turn import edit_failure_continue_message
 
             yield self.io.tool_output(
-                "EditText failed — auto-continuing once with ReadRange guidance…"
+                "WriteFile failed — auto-continuing once with ReadFile guidance…"
             )
             for event in self.run_message(
                 edit_failure_continue_message(malformed_json=malformed_json),
@@ -945,7 +950,7 @@ class Session:
                 )
             else:
                 yield self.io.tool_warning(
-                    "Fix failing tests with **ReadRange** + **EditText** on one file — "
+                    "Fix failing tests with **ReadFile** + **WriteFile** on one file — "
                     "do not ls, resume, or mark test tasks done in UpdateTodoList."
                 )
 

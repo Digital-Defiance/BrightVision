@@ -12,7 +12,7 @@ import { ensureImplementWorkspace } from '../helpers/fixtureWorkspaces'
 import { isIntegrationE2eEnabled } from '../helpers/integrationEnv'
 
 test.describe('Implement workspace inject (fixture pack + cecli)', () => {
-  test('named-path step injects checklist path and ContextManager create guidance', () => {
+  test('named-path step injects checklist path and ManageResources create guidance', () => {
     const root = ensureImplementWorkspace('named-path')
     const store = implementNamedPathTodoStore()
     const checklist = store.todos[0]!.checklist!
@@ -28,7 +28,7 @@ test.describe('Implement workspace inject (fixture pack + cecli)', () => {
     expect(block).toContain('Workspace snapshot')
     expect(block).toContain('orientation only')
     expect(block).toContain('src/auth/token.ts')
-    expect(block).toContain('ContextManager create')
+    expect(block).toContain('ManageResources create')
     expect(block).not.toMatch(/\bexpo\/\b/)
     expect(block).not.toMatch(/\bwp\/\b/)
   })
@@ -76,7 +76,7 @@ test.describe('Implement workspace inject (fixture pack + cecli)', () => {
     expect(block).toContain('names **no file paths**')
     expect(block).toContain('## Implementation tasks')
     expect(block).toContain('orientation only')
-    expect(block).not.toContain('ContextManager add these entries')
+    expect(block).not.toContain('ManageResources add these entries')
   })
 
   test('resume snapshot lists top-level only and focuses open step', () => {

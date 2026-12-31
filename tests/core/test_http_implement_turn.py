@@ -77,7 +77,7 @@ def _resume_message() -> str:
     return (
         "/agent Continue the active task from where you stopped. "
         "A **workspace snapshot** is injected — do **not** ls, Grep, or GitStatus. "
-        "Use ReadRange + EditText on the **Next action** file only. "
+        "Use ReadFile + WriteFile on the **Next action** file only. "
         "Do not reset completed checklist items; work the next incomplete item."
     )
 
@@ -138,7 +138,7 @@ class TestSessionImplementTurn:
         )
         assert "Workspace snapshot" in text
         assert "Implementation turn (tools)" in text
-        assert "ContextManager create" in text
+        assert "ManageResources create" in text
         assert "src/auth/token.ts" in text
         assert "Spec-focus mode (BrightVision)" not in text
         assert text.strip().endswith(_implement_step_message())

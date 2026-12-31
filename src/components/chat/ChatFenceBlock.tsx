@@ -15,7 +15,7 @@ import { parseAgentJsonText } from '../../utils/jsonParse'
 
 /**
  * Strip cecli hashline prefixes (`abcd::`) from code content for display.
- * These are 4-char hex/alnum IDs used by cecli's ReadRange/EditText tools
+ * These are 4-char hex/alnum IDs used by cecli's ReadFile/WriteFile tools
  * to let the model reference specific lines. Not useful for the user.
  */
 function stripHashlinePrefixes(text: string): string {

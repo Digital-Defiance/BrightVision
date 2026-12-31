@@ -199,7 +199,7 @@ def create_git_workspace(io, fnames, git_dname, **git_repo_kwargs):
         return GitRepo(io, fnames, git_dname, **git_repo_kwargs)
 
     try:
-        from cecli.helpers.monorepo.local_workspace import find_workspace_config_file
+        from cecli.helpers.workspaces.paths import find_workspace_config_file
 
         if find_workspace_config_file(Path(workspace_root)):
             return GitRepo(io, [workspace_root], git_dname, **git_repo_kwargs)

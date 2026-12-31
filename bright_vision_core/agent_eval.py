@@ -68,9 +68,9 @@ class TurnMetrics:
 
 def _readrange_precedes_first_edit_success(events: list[dict]) -> bool:
     """
-    True when a ReadRange success appears before the first successful EditText.
+    True when a ReadFile success appears before the first successful WriteFile.
 
-    The edit contract requires ReadRange immediately before EditText. If the turn never
+    The edit contract requires ReadFile immediately before WriteFile. If the turn never
     edited successfully, there is no contract violation to detect (vacuously True); callers
     should check ``wrote_files`` separately when an edit was expected.
     """

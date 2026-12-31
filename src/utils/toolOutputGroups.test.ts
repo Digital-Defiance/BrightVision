@@ -13,9 +13,9 @@ function ev(id: number, output: string, name = 'output'): ToolEvent {
 
 describe('parseToolCallLine', () => {
   it('parses Local agent tool header', () => {
-    expect(parseToolCallLine('Tool Call: Local • ReadRange')).toEqual({
+    expect(parseToolCallLine('Tool Call: Local • ReadFile')).toEqual({
       scope: 'Local',
-      toolName: 'ReadRange',
+      toolName: 'ReadFile',
     })
   })
 })
@@ -30,7 +30,7 @@ describe('parseArgumentsLine', () => {
 })
 
 describe('parseRangeLine', () => {
-  it('parses ReadRange range chip line', () => {
+  it('parses ReadFile range chip line', () => {
     expect(parseRangeLine('range_1: pubspec.yaml • @000 • 000@')).toEqual({
       index: 1,
       file: 'pubspec.yaml',
@@ -46,7 +46,7 @@ describe('groupToolEvents', () => {
       ev(1, 'Tool Call: Local • GitStatus'),
       ev(2, 'Arguments: {"path": "."}'),
       ev(3, 'On branch main'),
-      ev(4, 'Tool Call: Local • ReadRange'),
+      ev(4, 'Tool Call: Local • ReadFile'),
       ev(5, 'range_1: pubspec.yaml • @000 • 000@'),
       ev(6, '✅ Retrieved context for 1 operation(s)'),
     ])
@@ -59,7 +59,7 @@ describe('groupToolEvents', () => {
     })
     expect(grouped[1]).toMatchObject({
       kind: 'invocation',
-      toolName: 'ReadRange',
+      toolName: 'ReadFile',
       ranges: [{ file: 'pubspec.yaml' }],
       results: ['✅ Retrieved context for 1 operation(s)'],
     })
@@ -67,7 +67,7 @@ describe('groupToolEvents', () => {
 
   it('marks invocation failed when error follows', () => {
     const grouped = groupToolEvents([
-      ev(1, 'Tool Call: Local • ReadRange'),
+      ev(1, 'Tool Call: Local • ReadFile'),
       ev(2, 'range_1: tasks.md • @000 • 000@'),
       ev(3, 'Errors encountered for 1 operation(s)', 'error'),
     ])

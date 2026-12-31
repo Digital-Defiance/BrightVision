@@ -26,7 +26,7 @@
 
 Cecli **workspace mode** is the canonical multi-repo design:
 
-- `cecli/helpers/monorepo/` — config, clone, `.cecli-workspace.json`
+- `cecli/helpers/workspaces/` — config, paths, `WorkspaceManager` (replaces former `helpers/monorepo/`)
 - Virtual root (`coder.root` = workspace directory)
 - Paths `{project}/main/{relpath}` for cloned projects
 - `get_workspace_files()` — union of tracked files
@@ -110,7 +110,7 @@ Do **not** add `bright_vision_core`-only repomap or `/add` behavior.
 | Piece | Status |
 |-------|--------|
 | **`path:` projects** in cecli `validate_config` | Done (`cecli/helpers/monorepo/local_workspace.py`) |
-| **Repo-local** `.cecli.workspaces.yml` detection | Done (`GitRepo._detect_workspace_path`, `workspace_layout=local`) |
+| **Repo-local** `.cecli.workspaces.yml` detection | Done (`find_workspace_config_file`, `WorkspaceManager` / `workspace_layout`) |
 | **Union** `get_workspace_files` + per-project **commit** | Done (local layout: `{project}/{relpath}`) |
 | **`create_git_workspace`** | Uses cecli workspace when YAML present (not `RepoSet`) |
 | **Vision** `POST /sessions` `workspaces` body | Writes YAML if missing; `workspace_config.py` |

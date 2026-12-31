@@ -17,7 +17,7 @@ test.describe.configure({ mode: 'serial', timeout: 1_200_000, retries: 1 })
 const TODO_AGENT_PROMPT = [
   '/agent You must call the UpdateTodoList tool exactly once and no other tools.',
   `tasks parameter: [{"task": "${E2E_TODO_MAGIC}", "done": false, "current": true}].`,
-  'Do not run shell commands, do not edit files, do not use EditText, SearchReplace, or Read.',
+  'Do not run shell commands, do not edit files, do not use WriteFile, SearchReplace, or Read.',
 ].join(' ')
 
 /** /agent + tool call on fast tier — often 6–10+ min (see docs/TESTING.md). */
